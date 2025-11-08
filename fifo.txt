@@ -1,0 +1,83 @@
+FIFO VHDL Code:
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL; use IEEE.NUMERIC_STD.ALL;
+entity fifo is Port (
+rst   : in STD_LOGIC;
+clk : in STD_LOGIC; wr_en : in STD_LOGIC; rd_en  : in STD_LOGIC;
+dataout : out STD_LOGIC_VECTOR (7 downto 0); empty : out STD_LOGIC;
+full  : out STD_LOGIC
+);
+end fifo;
+architecture Behavioral of fifo is
+type data is array (0 to 7) of std_logic_vector(7 downto 0); signal data_in : data := (
+"10101010", "01010101", "11110000", "00001111",
+"00110011", "11001100", "11100010", "00011101"
+);
+type fifomemory is array (0 to 7) of std_logic_vector (7 downto 0); signal memory : fifomemory := (others => (others => '0'));
+signal rd_ptr, wr_ptr : integer range 0 to 7 := 0; signal count : integer range 0 to 8 := 0;
+signal clkout:std_logic := '0';
+signal clkcounter: integer range 0 to 43333333 := 0; begin
+fpgaclk : process(clk,rst) begin
+if(rst='1')then
+clkout<='0'; clkcounter<=0;
+elsif(clk'event and clk='1')then if(clkcounter=43333333)then
+clkout<= not clkout; clkcounter<=0;
+else
+clkcounter<=clkcounter+1; end if;
+end if; end process;
+process(clk,rst) begin
+if rising_edge(clk) then if rst = '1' then
+for i in 0 to 7 loop
+memory(i) <= (others => '0'); end loop;
+rd_ptr <= 0;
+wr_ptr <= 0;
+count <= 0;
+ 
+empty <= '1';
+full	<= '0'; else
+-- WRITE
+if (wr_en = '1') then
+memory(wr_ptr) <= data_in(wr_ptr); wr_ptr <= (wr_ptr + 1) mod 8; count <= count + 1;
+end if;
+-- READ
+if (rd_en = '1') then
+dataout <= memory(rd_ptr); rd_ptr <= (rd_ptr + 1) mod 8; count <= count - 1;
+else dataout <= (others => '0'); -- output zero if empty end if;
+-- FLAGS
+if count = 0 then empty <= '1';
+else
+empty <= '0'; end if;
+if count = 8 then full <= '1';
+else
+full <= '0'; end if;
+end if; end if;
+end process;
+end Behavioral;
+
+Testbench:
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+entity tb_fifo is
+--Port(); end tb_fifo;
+architecture Behavioral of tb_fifo is component fifo
+Port ( rst : in STD_LOGIC; clk : in STD_LOGIC; wr_en : in STD_LOGIC; rd_en : in STD_LOGIC;
+dataout : out STD_LOGIC_VECTOR (7 downto 0); empty : out STD_LOGIC;
+full : out STD_LOGIC); end component;
+signal rst : STD_LOGIC := '0'; signal clk : STD_LOGIC := '0'; signal wr_en : STD_LOGIC := '0'; signal rd_en  : STD_LOGIC := '0';
+signal dataout : STD_LOGIC_VECTOR (7 downto 0); signal empty	: STD_LOGIC;
+signal full	: STD_LOGIC;
+begin
+uut: fifo
+port map (
+rst => rst, clk => clk,
+wr_en => wr_en, rd_en => rd_en, dataout => dataout, empty => empty, full => full
+);
+clk_process: process begin
+clk <= '0'; wait for 5 ns; clk <= '1'; wait for 5 ns;
+end process; stim_proc: process begin
+rst <= '1'; wait for 20 ns; rst <= '0';
+wr_en <= '1';
+rd_en <= '0'; wait for 80 ns;
+ 
+wr_en <= '0'; wait for 20 ns; rd_en <= '1'; wait for 80 ns; rd_en <= '0'; wait for 20 ns; wait;
+end process; end Behavioral;

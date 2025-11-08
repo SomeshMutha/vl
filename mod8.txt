@@ -1,0 +1,92 @@
+Experiment 3
+
+VHDL code for Mod8 Counter
+
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL; use IEEE.NUMERIC_STD.ALL;
+
+entity modN is
+generic( N : integer := 8 ); -- MOD-8 counter Port ( clk : in STD_LOGIC;
+rst  : in STD_LOGIC;
+count : out STD_LOGIC_VECTOR (2 downto 0) -- 3 bits for 0–7
+);
+end modN;
+
+architecture Behavioral of modN is signal cnt : integer range 0 to N - 1 := 0;
+--signal clkout : STD_LOGIC := '0';
+--signal counter : integer range 0 to 49999999;
+
+begin
+--Clock Divider Process
+-- process(clk, rst)
+--begin
+--if rst = '1' then
+--clkout <= '0';
+--counter <= 0;
+--elsif rising_edge(clk) then
+-- When counter reaches the desired value, toggle the clkout signal
+--if counter = 49999999 then -- Adjust this number for the desired clock division
+--clkout <= not clkout;
+--counter <= 0;
+--else
+--counter <= counter + 1;
+--end if;
+--end if;
+--end process;
+
+-- Mod-8 Counter Process process(clk, rst)
+begin
+if rst = '1' then cnt <= 0;
+elsif rising_edge(clk) then if cnt = N - 1 then
+cnt <= 0; else
+ 
+cnt <= cnt + 1; end if;
+end if;
+end process;
+
+count <= std_logic_vector(to_unsigned(cnt, 3));
+--converts the internal integer counter to a 3-bit binary output vector. end Behavioral;
+
+
+Testbench:
+
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL; use IEEE.NUMERIC_STD.ALL;
+
+entity modN_tb is end modN_tb;
+
+architecture behavior of modN_tb is
+
+-- Component Declaration for the Unit Under Test (UUT) component modN is
+generic( N : integer := 8 );	-- Default MOD-8 counter Port ( clk : in STD_LOGIC;
+rst  : in STD_LOGIC;
+count : out STD_LOGIC_VECTOR(2 downto 0) ); -- 3-bit output end component;
+
+-- Testbench signals
+signal clk : STD_LOGIC := '0'; signal rst  : STD_LOGIC := '0';
+signal count : STD_LOGIC_VECTOR(2 downto 0); constant clk_period : time := 20 ns;	-- 50 MHz clock
+begin
+
+-- Instantiate the Unit Under Test (UUT) uut: modN
+generic map(
+N => 8	-- Use default MOD-8 (can change to any N ≤ 8 bits wide)
+)
+port map( clk => clk, rst  => rst,
+count => count
+);
+ 
+-- Clock Generation clk_process : process begin
+clk <= '0';
+wait for clk_period/2; clk <= '1';
+wait for clk_period/2; end process;
+
+-- Stimulus stim_proc: process begin
+-- Apply reset for two clock cycles rst <= '1';
+wait for 40 ns;
+
+rst <= '0'; -- Release reset wait for 40 ns;
+
+-- Let the counter run for several cycles to observe wrap-around wait for 500 ns;
+
+-- End simulation wait;
+end process; end behavior;
